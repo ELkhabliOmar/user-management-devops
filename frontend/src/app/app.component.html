@@ -1,0 +1,122 @@
+<header class="topbar">
+  <div class="brand"><span class="brandmark" aria-hidden="true">U</span> UserDesk</div>
+  <span class="environment">Environnement local</span>
+</header>
+
+<main class="page">
+  <div class="page-heading">
+    <div>
+      <h1>Utilisateurs</h1>
+      <p>Consulte et gère les utilisateurs de ton application.</p>
+    </div>
+    <button class="primary" type="button" (click)="openCreate()" [disabled]="loading || !!loadError">
+      <span aria-hidden="true">+</span> Ajouter un utilisateur
+    </button>
+  </div>
+
+  <section class="stats" aria-label="Statistiques utilisateurs">
+    <article><span>Total utilisateurs</span><strong>{{ users.length }}</strong></article>
+    <article><span>Administrateurs</span><strong>{{ adminCount }}</strong></article>
+    <article><span>Utilisateurs standard</span><strong>{{ users.length - adminCount }}</strong></article>
+  </section>
+
+  @if (notice) {
+    <div class="notice" role="status">{{ notice }}</div>
+  }
+
+  <section class="directory" aria-label="Annuaire">
+    <div class="directory-heading">
+      <h2>Annuaire <span class="count">{{ users.length }}</span></h2>
+      <button class="quiet" type="button" (click)="load()" [disabled]="loading || busy">Actualiser</button>
+    </div>
+    <div class="filters">
+      <label class="search">
+        <span class="sr-only">Rechercher un utilisateur</span>
+        <input type="search" placeholder="Rechercher un nom ou une adresse e-mail" [(ngModel)]="query">
+      </label>
+      <label>
+        <span class="sr-only">Filtrer par rôle</span>
+        <select [(ngModel)]="roleFilter">
+          <option value="all">Tous les rôles</option>
+          <option value="user">Utilisateur</option>
+          <option value="admin">Administrateur</option>
+        </select>
+      </label>
+    </div>
+    @if (loading) {
+      <p class="empty" role="status">Chargement des utilisateurs…</p>
+    } @else if (loadError) {
+      <div class="empty" role="alert">
+        <p>{{ loadError }}</p>
+        <button class="secondary" type="button" (click)="load()">Réessayer</button>
+      </div>
+    } @else if (!filteredUsers.length) {
+      <div class="empty">
+        <strong>{{ users.length ? 'Aucun résultat' : 'Aucun utilisateur' }}</strong>
+        <p>{{ users.length ? 'Change les critères de recherche.' : 'Ajoute ton premier utilisateur pour commencer.' }}</p>
+        @if (!users.length) {
+          <button class="secondary" type="button" (click)="openCreate()">Ajouter un utilisateur</button>
+        }
+      </div>
+    } @else {
+      <div class="table-scroll">
+        <table>
+          <thead><tr><th>Utilisateur</th><th>Identifiant</th><th>Rôle</th><th class="right">Actions</th></tr></thead>
+          <tbody>
+            @for (user of filteredUsers; track user.id) {
+              <tr>
+                <td><div class="person"><span class="avatar" aria-hidden="true">{{ initials(user.name) }}</span>
+                  <div><strong>{{ user.name }}</strong><span class="email">{{ user.email }}</span></div>
+                </div></td>
+                <td class="muted">#{{ user.id }}</td>
+                <td><span class="role" [class.admin]="user.role === 'admin'">{{ roleLabel(user.role) }}</span></td>
+                <td><div class="actions">
+                  <button class="quiet" type="button" (click)="openEdit(user)">Modifier</button>
+                  <button class="delete-link" type="button" (click)="openDelete(user)">Supprimer</button>
+                </div></td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+      <footer>{{ filteredUsers.length }} utilisateur(s) affiché(s)</footer>
+    }
+  </section>
+</main>
+
+@if (editorOpen) {
+  <div class="overlay">
+    <section class="dialog" role="dialog" aria-modal="true" aria-labelledby="editor-title">
+      <div class="dialog-heading"><h2 id="editor-title">{{ editingId === null ? 'Ajouter un utilisateur' : 'Modifier un utilisateur' }}</h2>
+        <button class="close" type="button" aria-label="Fermer" (click)="closeEditor()" [disabled]="busy">×</button>
+      </div>
+      <form #userForm="ngForm" (ngSubmit)="save()">
+        <label>Nom complet <input name="name" [(ngModel)]="form.name" required maxlength="100" placeholder="Ex. Omar El Khabli" [disabled]="busy"></label>
+        <label>Adresse e-mail <input name="email" type="email" [(ngModel)]="form.email" required email maxlength="254" placeholder="omar@example.com" [disabled]="busy"></label>
+        <label>Rôle <select name="role" [(ngModel)]="form.role" [disabled]="busy">
+          <option value="user">Utilisateur</option><option value="admin">Administrateur</option>
+        </select></label>
+        @if (actionError) { <p class="error" role="alert">{{ actionError }}</p> }
+        <div class="dialog-actions">
+          <button class="secondary" type="button" (click)="closeEditor()" [disabled]="busy">Annuler</button>
+          <button class="primary" type="submit" [disabled]="userForm.invalid || busy">{{ busy ? 'Enregistrement…' : 'Enregistrer' }}</button>
+        </div>
+      </form>
+    </section>
+  </div>
+}
+@if (deletingUser; as user) {
+  <div class="overlay">
+    <section class="dialog" role="dialog" aria-modal="true" aria-labelledby="delete-title">
+      <div class="dialog-heading"><h2 id="delete-title">Supprimer cet utilisateur ?</h2>
+        <button class="close" type="button" aria-label="Fermer" (click)="closeDelete()" [disabled]="busy">×</button>
+      </div>
+      <p><strong>{{ user.name }}</strong> sera définitivement supprimé de l'annuaire.</p>
+      @if (actionError) { <p class="error" role="alert">{{ actionError }}</p> }
+      <div class="dialog-actions">
+        <button class="secondary" type="button" (click)="closeDelete()" [disabled]="busy">Annuler</button>
+        <button class="danger" type="button" (click)="confirmDelete()" [disabled]="busy">{{ busy ? 'Suppression…' : 'Supprimer' }}</button>
+      </div>
+    </section>
+  </div>
+}

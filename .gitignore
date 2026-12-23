@@ -1,0 +1,11 @@
+.env
+node_modules/
+.angular/
+dist/
+coverage/
+coverage.out
+*.exe
+backend/users-api
+.DS_Store
+.vscode/
+.idea/

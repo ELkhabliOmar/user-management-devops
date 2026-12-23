@@ -1,0 +1,4 @@
+.git
+*.exe
+users-api
+coverage.out
